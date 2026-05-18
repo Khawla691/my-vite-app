@@ -1,4 +1,0 @@
-{
-  "/task": "/tasks",
-  "/task/:id": "/tasks/:id"
-}
