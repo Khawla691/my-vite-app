@@ -1,0 +1,53 @@
+{
+  "tasks": [
+    {
+      "title": "React Vite ",
+      "description": "mini projet",
+      "status": "Terminé",
+      "id": "SvcVB1VMhZ4"
+    },
+    {
+      "title": "tache modifiée 2",
+      "description": "à faire",
+      "status": "En cours",
+      "id": "nMejHn3e3Zk"
+    },
+    {
+      "title": "Présentation BI",
+      "description": "",
+      "status": "En cours",
+      "id": "8tGXYEUPDo4"
+    },
+    {
+      "title": "préparation de l'examen ",
+      "description": "react",
+      "status": "En cours",
+      "id": "LjS-Eip8hTY"
+    },
+    {
+      "title": "présentation cloud computing ",
+      "description": "cloud computing",
+      "status": "À faire",
+      "id": "CdkIVD3SwHg"
+    },
+    {
+      "title": "Tp 5 attaque xss",
+      "description": "",
+      "status": "Terminé",
+      "id": "oreq9vHKw1Q"
+    },
+    {
+      "title": "test 3",
+      "description": "aucune",
+      "status": "À faire",
+      "id": "6KQQbR8kw-8"
+    },
+    {
+      "title": "test final",
+      "description": "rien",
+      "status": "Terminé",
+      "id": "kpec1837uSk"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}
