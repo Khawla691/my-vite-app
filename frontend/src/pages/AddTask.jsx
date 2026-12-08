@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+
+import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
 
 export default function AddTask({ taskToEdit, onUpdateSuccess }) {
@@ -35,7 +36,7 @@ export default function AddTask({ taskToEdit, onUpdateSuccess }) {
     try {
       if (taskToEdit && taskToEdit.id) {
         // 1. UPDATE (MÉTHODE PUT)
-        await axios.put(`http://localhost:5000/tasks/${taskToEdit.id}`, taskData);
+        await api.put(`/tasks/${taskToEdit.id}`, taskData);
         
         // Alerte Modification
         alert("La tâche a été modifiée avec succès ! ");
@@ -45,7 +46,7 @@ export default function AddTask({ taskToEdit, onUpdateSuccess }) {
         }
       } else {
         // 2. CREATE (MÉTHODE POST)
-        await axios.post('http://localhost:5000/tasks', taskData);
+        await api.post('/tasks', taskData);
         
         // Alerte Ajout
         alert("La tâche a été ajoutée avec succès ! ");

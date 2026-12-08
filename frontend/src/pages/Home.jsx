@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 import AddTask from './AddTask';
 
 export default function Home() {
@@ -14,7 +14,7 @@ export default function Home() {
   // 1. LECTURE (READ) : Charger les tâches depuis json-server
   const fetchTasks = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/tasks');
+      const response = await api.get('/tasks');
       setTasks(response.data);
     } catch (error) {
       console.error("Erreur lors du chargement des tâches :", error);
@@ -29,7 +29,7 @@ export default function Home() {
   const handleDelete = async (id) => {
     if (window.confirm("Voulez-vous vraiment supprimer cette tâche ?")) {
       try {
-        await axios.delete(`http://localhost:5000/tasks/${id}`);
+        await api.delete(`/tasks/${id}`);
         setTasks(tasks.filter(task => task.id !== id));
         setSelectedTaskIds(selectedTaskIds.filter(selectedId => selectedId !== id));
       } catch (error) {
@@ -44,7 +44,7 @@ export default function Home() {
     if (window.confirm(`Voulez-vous vraiment supprimer les ${count} tâches sélectionnées ?`)) {
       try {
         const deletePromises = selectedTaskIds.map(id => 
-          axios.delete(`http://localhost:5000/tasks/${id}`)
+          api.delete(`/tasks/${id}`)
         );
         
         await Promise.all(deletePromises);
