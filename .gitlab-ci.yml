@@ -5,10 +5,15 @@ stages:
 backend-tests:
   stage: test
   image: python:3.10
+
+  variables:
+    SECRET_KEY: "cle-secrete-reservee-aux-tests-ci-ne-pas-utiliser-en-production"
+
   before_script:
     - cd backend
     - python -m pip install --upgrade pip
     - python -m pip install -r requirements.txt
+
   script:
     - python -m pytest -v
 
