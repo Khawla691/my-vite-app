@@ -16,7 +16,17 @@ backend-tests:
     - python -m pip install -r requirements.txt
 
   script:
-    - python -m pytest -v
+    - mkdir -p reports
+    - python -m pytest -v --junitxml=reports/junit.xml
+
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit:
+        - backend/reports/junit.xml
+    paths:
+      - backend/reports/junit.xml
 
 frontend-tests:
   stage: test
@@ -27,8 +37,18 @@ frontend-tests:
     - npm ci
 
   script:
-    - npm test -- --run
+    - mkdir -p reports
+    - npm test -- --run --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
     - npm run build
+
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit:
+        - frontend/reports/junit.xml
+    paths:
+      - frontend/reports/junit.xml
 
 include:
   - template: Security/Secret-Detection.gitlab-ci.yml
