@@ -1,7 +1,16 @@
-
 stages:
   - test
   - secret-detection
+
+backend-tests:
+  stage: test
+  image: python:3.10
+  before_script:
+    - cd backend
+    - python -m pip install --upgrade pip
+    - python -m pip install -r requirements.txt
+  script:
+    - python -m pytest -v
 
 include:
   - template: Security/Secret-Detection.gitlab-ci.yml
