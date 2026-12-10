@@ -9,7 +9,7 @@ export default function Navbar() {
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    navigate('/login');
+    void navigate('/login');
   };
 
   return (
