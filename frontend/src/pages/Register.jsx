@@ -38,7 +38,7 @@ export default function Register() {
       });
 
       alert('Votre compte a été créé avec succès !');
-      navigate('/login');
+      await navigate('/login');
     } catch (err) {
       setError(
         err.response?.data?.detail ||
@@ -114,11 +114,12 @@ export default function Register() {
           <form onSubmit={handleSubmit} className="space-y-4">
 
             <div>
-              <label className="block text-gray-700 font-semibold mb-2">
+              <label htmlFor="username" className="block text-gray-700 font-semibold mb-2">
                 Nom d'utilisateur
               </label>
               <input
                 type="text"
+                id="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Votre nom"
@@ -128,11 +129,12 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="block text-gray-700 font-semibold mb-2">
+              <label htmlFor="email" className="block text-gray-700 font-semibold mb-2">
                 Adresse e-mail
               </label>
               <input
                 type="email"
+                id="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="exemple@email.com"
@@ -142,11 +144,12 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="block text-gray-700 font-semibold mb-2">
+              <label htmlFor="password" className="block text-gray-700 font-semibold mb-2">
                 Mot de passe
               </label>
               <input
                 type={showPassword ? 'text' : 'password'}
+                id="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Au moins 8 caractères"
@@ -156,11 +159,12 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="block text-gray-700 font-semibold mb-2">
+              <label htmlFor="confirmPassword" className="block text-gray-700 font-semibold mb-2">
                 Confirmer le mot de passe
               </label>
               <input
                 type={showPassword ? 'text' : 'password'}
+                id="confirmPassword"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Répétez votre mot de passe"

@@ -51,7 +51,7 @@ export default function AddTask({ taskToEdit, onUpdateSuccess }) {
         // Alerte Ajout
         alert("La tâche a été ajoutée avec succès ! ");
         
-        navigate('/'); 
+        void navigate('/');
       }
     } catch (error) {
       console.error("Erreur lors de l'enregistrement de la tâche :", error);
@@ -66,9 +66,12 @@ export default function AddTask({ taskToEdit, onUpdateSuccess }) {
       </h2>
       
       <div className="mb-4">
-        <label className="block text-gray-700 font-medium mb-1">Titre de la tâche *</label>
+        <label htmlFor="taskTitle" className="block text-gray-700 font-medium mb-1">
+            Titre de la tâche *
+        </label>
         <input 
-          type="text" 
+          type="text"
+          id="taskTitle"
           value={title} 
           onChange={(e) => setTitle(e.target.value)} 
           className="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -77,8 +80,11 @@ export default function AddTask({ taskToEdit, onUpdateSuccess }) {
       </div>
 
       <div className="mb-4">
-        <label className="block text-gray-700 font-medium mb-1">Description</label>
+        <label htmlFor="taskDescription" className="block text-gray-700 font-medium mb-1">
+            Description
+        </label>
         <textarea 
+          id="taskDescription"
           value={description} 
           onChange={(e) => setDescription(e.target.value)} 
           className="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -87,8 +93,11 @@ export default function AddTask({ taskToEdit, onUpdateSuccess }) {
       </div>
 
       <div className="mb-6">
-        <label className="block text-gray-700 font-medium mb-1">Statut</label>
+        <label htmlFor="taskStatus" className="block text-gray-700 font-medium mb-1">
+          Statut
+        </label>
         <select 
+          id="taskStatus"
           value={status} 
           onChange={(e) => setStatus(e.target.value)} 
           className="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"

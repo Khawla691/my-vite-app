@@ -29,7 +29,7 @@ export default function Login() {
       });
 
       localStorage.setItem('token', response.data.access_token);
-      navigate('/');
+      await navigate('/');
     } catch (err) {
       setError(
         err.response?.data?.detail || 'Une erreur est survenue.'
@@ -104,8 +104,8 @@ export default function Login() {
           <form onSubmit={handleSubmit} className="space-y-5">
 
             <div>
-              <label className="block text-gray-700 font-semibold mb-2">
-                Adresse e-mail
+              <label htmlFor="email" className="block text-gray-700 font-semibold mb-2">
+                  Adresse e-mail
               </label>
 
               <div className="relative">
@@ -115,6 +115,7 @@ export default function Login() {
 
                 <input
                   type="email"
+                  id="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="exemple@email.com"
@@ -125,7 +126,7 @@ export default function Login() {
             </div>
 
             <div>
-              <label className="block text-gray-700 font-semibold mb-2">
+              <label htmlFor="password" className="block text-gray-700 font-semibold mb-2">
                 Mot de passe
               </label>
 
@@ -136,6 +137,7 @@ export default function Login() {
 
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  id="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Votre mot de passe"

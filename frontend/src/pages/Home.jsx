@@ -22,7 +22,7 @@ export default function Home() {
   };
 
   useEffect(() => {
-    fetchTasks();
+    void fetchTasks();
   }, []);
 
   // 2. SUPPRESSION UNIQUE (DELETE)
@@ -132,7 +132,7 @@ export default function Home() {
             <h3 className="text-xl font-semibold text-yellow-700">Mode Modification</h3>
             <button onClick={() => setEditingTask(null)} className="text-gray-500 hover:text-gray-700 font-bold">✕ Annuler</button>
           </div>
-          <AddTask taskToEdit={editingTask} onUpdateSuccess={() => { setEditingTask(null); fetchTasks(); }} />
+          <AddTask taskToEdit={editingTask} onUpdateSuccess={() => { setEditingTask(null); void fetchTasks(); }} />
         </div>
       )}
 

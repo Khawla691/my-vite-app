@@ -1,6 +1,7 @@
 
 stages:
   - test
+  - sonarqube
   - secret-detection
 
 backend-tests:
@@ -17,7 +18,9 @@ backend-tests:
 
   script:
     - mkdir -p reports
-    - python -m pytest -v --junitxml=reports/junit.xml
+    - python -m pytest -v --cov=app --cov-report=term --cov-report=xml:coverage.xml --junitxml=reports/junit.xml
+
+  coverage: '/TOTAL\s+\d+\s+\d+\s+(\d+(?:\.\d+)?%)/'
 
   artifacts:
     when: always
@@ -25,8 +28,12 @@ backend-tests:
     reports:
       junit:
         - backend/reports/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: backend/coverage.xml
     paths:
       - backend/reports/junit.xml
+      - backend/coverage.xml
 
 frontend-tests:
   stage: test
@@ -38,8 +45,10 @@ frontend-tests:
 
   script:
     - mkdir -p reports
-    - npm test -- --run --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+    - npm test -- --run --coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
     - npm run build
+
+  coverage: '/All files\s*\|\s*([0-9]+(?:\.[0-9]+)?)/'
 
   artifacts:
     when: always
@@ -49,6 +58,35 @@ frontend-tests:
         - frontend/reports/junit.xml
     paths:
       - frontend/reports/junit.xml
+      - frontend/coverage/lcov.info
+
+sonarqube-check:
+  stage: sonarqube
+
+  image:
+    name: sonarsource/sonar-scanner-cli:latest
+    entrypoint: [""]
+
+  tags:
+    - sonarqube-local
+
+  needs:
+    - job: backend-tests
+      artifacts: true
+    - job: frontend-tests
+      artifacts: true
+
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+
+  script:
+    - sonar-scanner -Dsonar.host.url="${SONAR_HOST_URL}" -Dsonar.token="${SONAR_TOKEN}" -Dsonar.qualitygate.wait=true
 
 include:
   - template: Security/Secret-Detection.gitlab-ci.yml

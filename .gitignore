@@ -31,3 +31,24 @@ backend/.venv/
 # Fichiers temporaires Python
 __pycache__/
 *.py[cod]
+
+# Script local de réinitialisation du mot de passe
+backend/reset_password.py
+
+@'
+
+# Rapports et fichiers temporaires SonarQube
+.scannerwork/
+
+# Couverture des tests Backend
+backend/.coverage
+backend/coverage.xml
+backend/reports/
+
+# Couverture et rapports Frontend
+frontend/coverage/
+frontend/reports/
+
+# Fichiers de sauvegarde
+*.bak
+'@ | Add-Content .\.gitignore
