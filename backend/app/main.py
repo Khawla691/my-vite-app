@@ -1,36 +1,46 @@
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.config import get_frontend_origins
 from app.database import engine, Base
 from app import models
 from app.routers import router as tasks_router
 from app.auth_router import router as auth_router
 
 
+# Création de l'application FastAPI
 app = FastAPI(
     title="Task Management API",
-    description="API REST pour la gestion des tâches avec authentification",
     version="1.0.0"
 )
 
 
+# Récupération des origines autorisées du frontend
+frontend_origins = get_frontend_origins()
+
+
+# Configuration CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=frontend_origins,
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["*"]
 )
 
 
-app.include_router(auth_router)
+# Inclusion des routes
 app.include_router(tasks_router)
+app.include_router(auth_router)
 
 
-Base.metadata.create_all(bind=engine)
-
-
+# Route principale
 @app.get("/")
-def accueil():
-    return {"message": "Bienvenue dans Task Management API"}
+def root():
+    return {
+        "message": "Task Management API is running"
+    }
+
+
+# Création des tables de la base de données
+Base.metadata.create_all(bind=engine)
