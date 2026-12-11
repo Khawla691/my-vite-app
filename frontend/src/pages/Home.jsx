@@ -48,7 +48,7 @@ export default function Home() {
         );
 
         await Promise.all(deletePromises);
-        alert(`${count} tâches ont été supprimées avec succès !`);
+        alert(`${count} tâches ont été supprimées avec succès ! 🗑️`);
 
         setTasks(tasks.filter(task => !selectedTaskIds.includes(task.id)));
         setSelectedTaskIds([]);
@@ -192,7 +192,7 @@ export default function Home() {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Rechercher une tâche par titre..."
+            placeholder="🔍 Rechercher une tâche par titre..."
             className="w-full p-3 pl-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white/90 backdrop-blur-sm"
           />
 

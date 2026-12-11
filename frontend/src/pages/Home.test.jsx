@@ -77,7 +77,7 @@ describe('Home', () => {
     expect(screen.getByText('Déployer application')).toBeInTheDocument();
     expect(screen.getByText('Aucune description')).toBeInTheDocument();
     expect(screen.getByText('Mes Tâches de Formation')).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledWith('/tasks');
+    expect(api.get).toHaveBeenCalledWith('/tasks/');
   });
 
   it('affiche un message si aucune tâche n existe', async () => {

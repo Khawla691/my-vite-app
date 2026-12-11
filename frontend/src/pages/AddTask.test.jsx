@@ -100,7 +100,7 @@ describe('AddTask', () => {
     );
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/tasks', {
+      expect(api.post).toHaveBeenCalledWith('/tasks/', {
         title: 'Préparer le rapport',
         description: 'Terminer le rapport DevOps',
         status: 'En cours',
@@ -110,7 +110,7 @@ describe('AddTask', () => {
     });
 
     expect(window.alert).toHaveBeenCalledWith(
-      'La tâche a été ajoutée avec succès ! '
+      'La tâche a été ajoutée avec succès !'
     );
   });
 
@@ -158,7 +158,7 @@ describe('AddTask', () => {
     });
 
     expect(window.alert).toHaveBeenCalledWith(
-      'La tâche a été modifiée avec succès ! '
+      'La tâche a été modifiée avec succès !'
     );
   });
 
