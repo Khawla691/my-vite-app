@@ -1,7 +1,9 @@
 
 import os
 from datetime import datetime, timedelta, timezone
-from jose import jwt, JWTError
+
+import jwt
+from jwt.exceptions import InvalidTokenError
 from passlib.context import CryptContext
 from dotenv import load_dotenv
 
@@ -53,5 +55,5 @@ def verify_token(token: str):
 
         return int(user_id)
 
-    except (JWTError, ValueError, TypeError):
+    except (InvalidTokenError, ValueError, TypeError):
         return None

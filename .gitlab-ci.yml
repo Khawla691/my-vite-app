@@ -74,7 +74,6 @@ frontend-tests:
 # ==============================
 sonarqube-check:
   stage: sonarqube
-
   image:
     name: sonarsource/sonar-scanner-cli:latest
     entrypoint: [""]
@@ -111,7 +110,6 @@ include:
 # ==============================
 docker-access-test:
   stage: test
-
   image:
     name: docker:cli
     entrypoint: [""]
@@ -128,7 +126,6 @@ docker-access-test:
 # ==============================
 docker-build-images:
   stage: build
-
   image:
     name: docker:cli
     entrypoint: [""]
@@ -147,7 +144,6 @@ docker-build-images:
 # ==============================
 trivy-security-scan:
   stage: security
-
   image:
     name: aquasec/trivy:0.77.0
     entrypoint: [""]
@@ -193,7 +189,6 @@ trivy-security-scan:
 # ==============================
 nexus-publish-images:
   stage: publish
-
   image:
     name: docker:cli
     entrypoint: [""]
@@ -208,31 +203,18 @@ nexus-publish-images:
       artifacts: false
 
   script:
-    # Vérifier les variables nécessaires sans afficher le mot de passe
     - test -n "$NEXUS_REGISTRY"
     - test -n "$NEXUS_BACKEND_PORT"
     - test -n "$NEXUS_FRONTEND_PORT"
     - test -n "$NEXUS_USER"
     - test -n "$NEXUS_PASSWORD"
-
-    # Construire les adresses des deux registres
     - export BACKEND_REGISTRY="${NEXUS_REGISTRY}:${NEXUS_BACKEND_PORT}"
     - export FRONTEND_REGISTRY="${NEXUS_REGISTRY}:${NEXUS_FRONTEND_PORT}"
-
-    # Authentification auprès du registre Backend
     - printf '%s' "$NEXUS_PASSWORD" | docker login "$BACKEND_REGISTRY" --username "$NEXUS_USER" --password-stdin
-
-    # Authentification auprès du registre Frontend
     - printf '%s' "$NEXUS_PASSWORD" | docker login "$FRONTEND_REGISTRY" --username "$NEXUS_USER" --password-stdin
-
-    # Taguer les images Backend et Frontend
     - docker tag "taskmanagement-backend:$CI_COMMIT_SHA" "$BACKEND_REGISTRY/taskmanagement-backend:$CI_COMMIT_SHA"
     - docker tag "taskmanagement-frontend:$CI_COMMIT_SHA" "$FRONTEND_REGISTRY/taskmanagement-frontend:$CI_COMMIT_SHA"
-
-    # Publier les images dans Nexus
     - docker push "$BACKEND_REGISTRY/taskmanagement-backend:$CI_COMMIT_SHA"
     - docker push "$FRONTEND_REGISTRY/taskmanagement-frontend:$CI_COMMIT_SHA"
-
-    # Vérifier les images publiées
     - docker image inspect "$BACKEND_REGISTRY/taskmanagement-backend:$CI_COMMIT_SHA"
     - docker image inspect "$FRONTEND_REGISTRY/taskmanagement-frontend:$CI_COMMIT_SHA"
