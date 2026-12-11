@@ -6,6 +6,7 @@ stages:
   - build
   - security
   - publish
+  - deploy
 
 # ==============================
 # TESTS BACKEND
@@ -218,3 +219,74 @@ nexus-publish-images:
     - docker push "$FRONTEND_REGISTRY/taskmanagement-frontend:$CI_COMMIT_SHA"
     - docker image inspect "$BACKEND_REGISTRY/taskmanagement-backend:$CI_COMMIT_SHA"
     - docker image inspect "$FRONTEND_REGISTRY/taskmanagement-frontend:$CI_COMMIT_SHA"
+
+
+# ==============================
+# DEPLOIEMENT AUTOMATIQUE SUR MINIKUBE
+# ==============================
+deploy-to-minikube:
+  stage: deploy
+
+  image:
+    name: alpine:3.21
+    entrypoint: [""]
+
+  tags:
+    - sonarqube-local
+
+  needs:
+    - job: nexus-publish-images
+      artifacts: false
+
+  before_script:
+    - apk add --no-cache curl ca-certificates
+    - curl -fsSLo /usr/local/bin/kubectl https://dl.k8s.io/release/v1.37.0/bin/linux/amd64/kubectl
+    - chmod +x /usr/local/bin/kubectl
+
+  script:
+    # VÃ©rification des variables et certificats
+    - test -n "$KUBE_API_SERVER"
+    - test -n "$KUBE_TLS_SERVER_NAME"
+    - test -s "$KUBE_CA_CERT"
+    - test -s "$KUBE_CLIENT_CERT"
+    - test -s "$KUBE_CLIENT_KEY"
+
+    # Connexion Ã  Minikube
+    - |
+      kube() {
+        kubectl \
+          --server="$KUBE_API_SERVER" \
+          --tls-server-name="$KUBE_TLS_SERVER_NAME" \
+          --certificate-authority="$KUBE_CA_CERT" \
+          --client-certificate="$KUBE_CLIENT_CERT" \
+          --client-key="$KUBE_CLIENT_KEY" \
+          "$@"
+      }
+
+      kube get nodes
+
+    # Construction des adresses Nexus
+    - export BACKEND_REGISTRY="${NEXUS_REGISTRY}:${NEXUS_BACKEND_PORT}"
+    - export FRONTEND_REGISTRY="${NEXUS_REGISTRY}:${NEXUS_FRONTEND_PORT}"
+
+    # Configuration du secret Nexus pour le Frontend
+    - |
+      kube patch deployment frontend --type=merge \
+        -p '{"spec":{"template":{"spec":{"imagePullSecrets":[{"name":"nexus-frontend-secret"}]}}}}'
+
+    # Mise Ã  jour des images Kubernetes
+    - kube set image deployment/backend backend="$BACKEND_REGISTRY/taskmanagement-backend:$CI_COMMIT_SHA"
+    - kube set image deployment/frontend frontend="$FRONTEND_REGISTRY/taskmanagement-frontend:$CI_COMMIT_SHA"
+
+    # Attente du dÃ©ploiement
+    - kube rollout status deployment/backend --timeout=180s
+    - kube rollout status deployment/frontend --timeout=180s
+
+    # VÃ©rification finale
+    - kube get deployments
+    - kube get pods -o wide
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "feature/kubernetes-cicd-deployment"'
+      when: on_success
+    - when: never
