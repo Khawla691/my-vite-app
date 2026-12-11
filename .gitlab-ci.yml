@@ -3,7 +3,12 @@ stages:
   - test
   - sonarqube
   - secret-detection
+  - build
+  - security
 
+# ==============================
+# TESTS BACKEND
+# ==============================
 backend-tests:
   stage: test
   image: python:3.10
@@ -35,6 +40,9 @@ backend-tests:
       - backend/reports/junit.xml
       - backend/coverage.xml
 
+# ==============================
+# TESTS FRONTEND
+# ==============================
 frontend-tests:
   stage: test
   image: node:24
@@ -60,6 +68,9 @@ frontend-tests:
       - frontend/reports/junit.xml
       - frontend/coverage/lcov.info
 
+# ==============================
+# SONARQUBE
+# ==============================
 sonarqube-check:
   stage: sonarqube
 
@@ -88,5 +99,108 @@ sonarqube-check:
   script:
     - sonar-scanner -Dsonar.host.url="${SONAR_HOST_URL}" -Dsonar.token="${SONAR_TOKEN}" -Dsonar.qualitygate.wait=true
 
+# ==============================
+# SECRET DETECTION
+# ==============================
 include:
   - template: Security/Secret-Detection.gitlab-ci.yml
+
+# ==============================
+# TEST ACCES DOCKER
+# ==============================
+docker-access-test:
+  stage: test
+
+  image:
+    name: docker:cli
+    entrypoint: [""]
+
+  tags:
+    - sonarqube-local
+
+  script:
+    - docker version
+    - docker info
+
+# ==============================
+# CONSTRUCTION DES IMAGES DOCKER
+# ==============================
+docker-build-images:
+  stage: build
+
+  image:
+    name: docker:cli
+    entrypoint: [""]
+
+  tags:
+    - sonarqube-local
+
+  script:
+    # Construire l'image Backend
+    - docker build -t taskmanagement-backend:$CI_COMMIT_SHA ./backend
+
+    # Construire l'image Frontend
+    - docker build --build-arg VITE_API_URL=http://localhost:8000 -t taskmanagement-frontend:$CI_COMMIT_SHA ./frontend
+
+    # Vérifier les images construites
+    - docker image inspect taskmanagement-backend:$CI_COMMIT_SHA
+    - docker image inspect taskmanagement-frontend:$CI_COMMIT_SHA
+
+# ==============================
+# ANALYSE DE SECURITE AVEC TRIVY
+# ==============================
+trivy-security-scan:
+  stage: security
+
+  image:
+    name: aquasec/trivy:0.77.0
+    entrypoint: [""]
+
+  tags:
+    - sonarqube-local
+
+  needs:
+    - job: docker-build-images
+      artifacts: false
+
+  variables:
+    TRIVY_CACHE_DIR: ".trivycache/"
+    TRIVY_NO_PROGRESS: "true"
+
+  script:
+    # Vérifier la version de Trivy
+    - trivy --version
+
+    # Créer le dossier des rapports
+    - mkdir -p reports/trivy
+
+    # Analyser l'image Backend
+    - trivy image --docker-host unix:///var/run/docker.sock --exit-code 0 --format json --output reports/trivy/backend-image.json taskmanagement-backend:$CI_COMMIT_SHA
+
+    # Analyser l'image Frontend
+    - trivy image --docker-host unix:///var/run/docker.sock --exit-code 0 --format json --output reports/trivy/frontend-image.json taskmanagement-frontend:$CI_COMMIT_SHA
+
+    # Analyser les fichiers et dépendances Backend
+    - trivy fs --scanners vuln,misconfig,secret --exit-code 0 --format json --output reports/trivy/backend-filesystem.json ./backend
+
+    # Analyser les fichiers et dépendances Frontend
+    - trivy fs --scanners vuln,misconfig,secret --exit-code 0 --format json --output reports/trivy/frontend-filesystem.json ./frontend
+
+    # Politique de sécurité : bloquer les vulnérabilités critiques
+    - |
+      scan_failed=0
+      trivy image --scanners vuln --docker-host unix:///var/run/docker.sock --exit-code 1 --severity CRITICAL taskmanagement-backend:$CI_COMMIT_SHA || scan_failed=1
+      trivy image --scanners vuln --docker-host unix:///var/run/docker.sock --exit-code 1 --severity CRITICAL taskmanagement-frontend:$CI_COMMIT_SHA || scan_failed=1
+      trivy fs --scanners vuln --exit-code 1 --severity CRITICAL ./backend || scan_failed=1
+      trivy fs --scanners vuln --exit-code 1 --severity CRITICAL ./frontend || scan_failed=1
+      exit "$scan_failed"
+
+  cache:
+    paths:
+      - .trivycache/
+
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - reports/trivy/
