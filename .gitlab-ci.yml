@@ -5,6 +5,7 @@ stages:
   - secret-detection
   - build
   - security
+  - publish
 
 # ==============================
 # TESTS BACKEND
@@ -73,7 +74,6 @@ frontend-tests:
 # ==============================
 sonarqube-check:
   stage: sonarqube
-
   image:
     name: sonarsource/sonar-scanner-cli:latest
     entrypoint: [""]
@@ -110,7 +110,6 @@ include:
 # ==============================
 docker-access-test:
   stage: test
-
   image:
     name: docker:cli
     entrypoint: [""]
@@ -127,7 +126,6 @@ docker-access-test:
 # ==============================
 docker-build-images:
   stage: build
-
   image:
     name: docker:cli
     entrypoint: [""]
@@ -136,13 +134,8 @@ docker-build-images:
     - sonarqube-local
 
   script:
-    # Construire l'image Backend
     - docker build -t taskmanagement-backend:$CI_COMMIT_SHA ./backend
-
-    # Construire l'image Frontend
     - docker build --build-arg VITE_API_URL=http://localhost:8000 -t taskmanagement-frontend:$CI_COMMIT_SHA ./frontend
-
-    # Vérifier les images construites
     - docker image inspect taskmanagement-backend:$CI_COMMIT_SHA
     - docker image inspect taskmanagement-frontend:$CI_COMMIT_SHA
 
@@ -151,7 +144,6 @@ docker-build-images:
 # ==============================
 trivy-security-scan:
   stage: security
-
   image:
     name: aquasec/trivy:0.77.0
     entrypoint: [""]
@@ -168,25 +160,12 @@ trivy-security-scan:
     TRIVY_NO_PROGRESS: "true"
 
   script:
-    # Vérifier la version de Trivy
     - trivy --version
-
-    # Créer le dossier des rapports
     - mkdir -p reports/trivy
-
-    # Analyser l'image Backend
     - trivy image --docker-host unix:///var/run/docker.sock --exit-code 0 --format json --output reports/trivy/backend-image.json taskmanagement-backend:$CI_COMMIT_SHA
-
-    # Analyser l'image Frontend
     - trivy image --docker-host unix:///var/run/docker.sock --exit-code 0 --format json --output reports/trivy/frontend-image.json taskmanagement-frontend:$CI_COMMIT_SHA
-
-    # Analyser les fichiers et dépendances Backend
     - trivy fs --scanners vuln,misconfig,secret --exit-code 0 --format json --output reports/trivy/backend-filesystem.json ./backend
-
-    # Analyser les fichiers et dépendances Frontend
     - trivy fs --scanners vuln,misconfig,secret --exit-code 0 --format json --output reports/trivy/frontend-filesystem.json ./frontend
-
-    # Politique de sécurité : bloquer les vulnérabilités critiques
     - |
       scan_failed=0
       trivy image --scanners vuln --docker-host unix:///var/run/docker.sock --exit-code 1 --severity CRITICAL taskmanagement-backend:$CI_COMMIT_SHA || scan_failed=1
@@ -204,3 +183,38 @@ trivy-security-scan:
     expire_in: 1 week
     paths:
       - reports/trivy/
+
+# ==============================
+# PUBLICATION DES IMAGES DANS NEXUS
+# ==============================
+nexus-publish-images:
+  stage: publish
+  image:
+    name: docker:cli
+    entrypoint: [""]
+
+  tags:
+    - sonarqube-local
+
+  needs:
+    - job: docker-build-images
+      artifacts: false
+    - job: trivy-security-scan
+      artifacts: false
+
+  script:
+    - test -n "$NEXUS_REGISTRY"
+    - test -n "$NEXUS_BACKEND_PORT"
+    - test -n "$NEXUS_FRONTEND_PORT"
+    - test -n "$NEXUS_USER"
+    - test -n "$NEXUS_PASSWORD"
+    - export BACKEND_REGISTRY="${NEXUS_REGISTRY}:${NEXUS_BACKEND_PORT}"
+    - export FRONTEND_REGISTRY="${NEXUS_REGISTRY}:${NEXUS_FRONTEND_PORT}"
+    - printf '%s' "$NEXUS_PASSWORD" | docker login "$BACKEND_REGISTRY" --username "$NEXUS_USER" --password-stdin
+    - printf '%s' "$NEXUS_PASSWORD" | docker login "$FRONTEND_REGISTRY" --username "$NEXUS_USER" --password-stdin
+    - docker tag "taskmanagement-backend:$CI_COMMIT_SHA" "$BACKEND_REGISTRY/taskmanagement-backend:$CI_COMMIT_SHA"
+    - docker tag "taskmanagement-frontend:$CI_COMMIT_SHA" "$FRONTEND_REGISTRY/taskmanagement-frontend:$CI_COMMIT_SHA"
+    - docker push "$BACKEND_REGISTRY/taskmanagement-backend:$CI_COMMIT_SHA"
+    - docker push "$FRONTEND_REGISTRY/taskmanagement-frontend:$CI_COMMIT_SHA"
+    - docker image inspect "$BACKEND_REGISTRY/taskmanagement-backend:$CI_COMMIT_SHA"
+    - docker image inspect "$FRONTEND_REGISTRY/taskmanagement-frontend:$CI_COMMIT_SHA"
